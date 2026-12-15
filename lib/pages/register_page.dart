@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
 import '../services/api_client.dart';
@@ -16,6 +18,7 @@ class _RegisterPageState extends State<RegisterPage> {
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _nicknameController = TextEditingController();
 
+  final _confirmController = TextEditingController();
   bool _obscurePassword = true;
 
   /// 注册请求是否进行中
@@ -28,21 +31,31 @@ class _RegisterPageState extends State<RegisterPage> {
     _usernameController.dispose();
     _passwordController.dispose();
     _nicknameController.dispose();
+    _confirmController.dispose();
     super.dispose();
   }
 
   Future<void> _handleRegister() async {
     if (_loading) return;
     final username = _usernameController.text.trim();
-    final password = _passwordController.text.trim();
+    final password = _passwordController.text;
     final nickname = _nicknameController.text.trim();
 
-    if (username.isEmpty || password.isEmpty || nickname.isEmpty) {
+    if (username.isEmpty || password.isEmpty) {
       _showSnack('请填写完整信息');
       return;
     }
-    if (password.length < 6) {
-      _showSnack('密码长度至少 6 位');
+    if (username.length < 3 || username.length > 50 || nickname.length > 50) {
+      _showSnack('用户名需为 3~50 位，昵称最多 50 位');
+      return;
+    }
+    if (password != password.trim() || password.length < 6 ||
+        password.length > 50 || utf8.encode(password).length > 72) {
+      _showSnack('密码需为 6~50 位，首尾无空格且最多 72 字节');
+      return;
+    }
+    if (_confirmController.text != password) {
+      _showSnack('两次输入的密码不一致');
       return;
     }
 
@@ -140,8 +153,18 @@ class _RegisterPageState extends State<RegisterPage> {
                     SizedBox(
                       width: _fieldWidth,
                       child: _buildField(
+                        controller: _confirmController,
+                        hint: '确认密码',
+                        icon: Icons.lock_outline,
+                        obscure: true,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: _fieldWidth,
+                      child: _buildField(
                         controller: _nicknameController,
-                        hint: '昵称',
+                        hint: '昵称（选填）',
                         icon: Icons.badge_outlined,
                       ),
                     ),
